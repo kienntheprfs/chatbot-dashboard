@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Chatbot Y Tế - RAG (Sửa Lỗi)</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .insight-card { border-left: 4px solid #28a745; margin-bottom: 20px; transition: all 0.3s; }
+        .insight-card:hover { box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        .alert-box { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        canvas { max-height: 300px !important; width: 100% !important; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <h1 class="text-center mb-4"><i class="fas fa-robot"></i> Dashboard Chatbot Y Tế - RAG (07/09/2025)</h1>
+        
+        <!-- Tính năng 1 & 7: Lọc thời gian và Search -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <label>Lọc thời gian:</label>
+                <input type="date" id="startDate" class="form-control d-inline-block w-auto" value="2025-09-01">
+                <span>đến</span>
+                <input type="date" id="endDate" class="form-control d-inline-block w-auto" value="2025-09-07">
+                <button id="filterDate" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Lọc</button>
+            </div>
+            <div class="col-md-4">
+                <label>Search toàn dashboard:</label>
+                <input type="text" id="globalSearch" class="form-control" placeholder="Tìm từ khóa (ví dụ: COVID)">
+            </div>
+            <div class="col-md-4 text-end">
+                <button id="aiSummary" class="btn btn-info"><i class="fas fa-brain"></i> Tóm tắt AI</button>
+                <button id="checkAlert" class="btn btn-warning"><i class="fas fa-bell"></i> Kiểm tra cảnh báo</button>
+            </div>
+        </div>
+
+        <!-- Tính năng 6: Tùy chỉnh view -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <label>Tùy chỉnh hiển thị: </label>
+                <div id="customizeCheckboxes"></div>
+            </div>
+        </div>
+
+        <!-- Phần 1: 10 Insight với Biểu đồ -->
+        <div class="row" id="insightsContainer">
+            <div class="col-lg-6 col-md-12 insight-card" id="insight1">
+                <div class="card">
+                    <div class="card-header"><h5>1. Tổng lượt hỏi và giải đáp tháng qua</h5></div>
+                    <div class="card-body"><canvas id="chart1" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight2">
+                <div class="card">
+                    <div class="card-header"><h5>2. Điểm đánh giá trung bình và xu hướng</h5></div>
+                    <div class="card-body">
+                        <canvas id="chart2" height="300"></canvas>
+                        <canvas id="trendLine" height="100"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight3">
+                <div class="card">
+                    <div class="card-header"><h5>3. Phân bố đánh giá 1-5 sao</h5></div>
+                    <div class="card-body"><canvas id="chart3" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight4">
+                <div class="card">
+                    <div class="card-header"><h5>4. Xu hướng lượt hỏi theo thời gian</h5></div>
+                    <div class="card-body"><canvas id="chart4" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight5">
+                <div class="card">
+                    <div class="card-header"><h5>5. Chủ đề câu hỏi phổ biến</h5></div>
+                    <div class="card-body"><canvas id="chart5" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight6">
+                <div class="card">
+                    <div class="card-header"><h5>6. Tỷ lệ giải đáp chính xác RAG</h5></div>
+                    <div class="card-body"><canvas id="chart6" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight7">
+                <div class="card">
+                    <div class="card-header"><h5>7. Thời gian phản hồi trung bình</h5></div>
+                    <div class="card-body"><canvas id="chart7" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight8">
+                <div class="card">
+                    <div class="card-header"><h5>8. Người dùng mới vs quay lại</h5></div>
+                    <div class="card-body"><canvas id="chart8" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight9">
+                <div class="card">
+                    <div class="card-header"><h5>9. Phản hồi tiêu cực (1-2 sao)</h5></div>
+                    <div class="card-body"><canvas id="chart9" height="300"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-12 insight-card" id="insight10">
+                <div class="card">
+                    <div class="card-header"><h5>10. So sánh hiệu suất theo chuyên khoa</h5></div>
+                    <div class="card-body"><canvas id="chart10" height="300"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phần 2: Bảng đánh giá -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header"><h5>Đánh giá chi tiết (Filter rating 1 sao để xem cải thiện)</h5></div>
+                    <div class="card-body">
+                        <table id="evaluationTable" class="table table-striped" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Session ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Question</th>
+                                    <th>Answer</th>
+                                    <th>Rating</th>
+                                    <th>Feedback</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <button id="exportBtn" class="btn btn-success mt-2">Export CSV/PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.js"></script>
+
+    <script>
+        // Dữ liệu hardcode
+        let data = {
+            totalQueries: { success: 800, failure: 200 },
+            avgRating: 3.8,
+            ratingDistribution: {1: 50, 2: 100, 3: 200, 4: 300, 5: 350},
+            trendData: [
+                {x: '2025-09-01', y: 100}, {x: '2025-09-02', y: 120}, {x: '2025-09-03', y: 110},
+                {x: '2025-09-04', y: 130}, {x: '2025-09-05', y: 140}, {x: '2025-09-06', y: 150}, {x: '2025-09-07', y: 160}
+            ],
+            topics: {'COVID': 200, 'Tim mạch': 150, 'Nhi khoa': 100, 'Thuốc': 80, 'Khám bệnh': 70},
+            ragAccuracy: { success: 75, failure: 25 },
+            responseTime: [2, 3, 1, 4, 2, 5, 3], // giây
+            users: { new: 400, returning: 600 },
+            negativeFeedback: [
+                {text: 'Thông tin sai', x: 5, y: 5, r: 20},
+                {text: 'Không hiểu', x: 7, y: 3, r: 15},
+                {text: 'Chậm', x: 3, y: 7, r: 10}
+            ],
+            specialties: { nhi: 4.2, tim: 3.5, covid: 4.0, thuoc: 3.8 },
+            evaluations: [
+                {id: 'sess1', timestamp: '2025-09-01', question: 'Triệu chứng COVID?', answer: 'Ho, sốt...', rating: 1, feedback: 'Sai thông tin'},
+                {id: 'sess2', timestamp: '2025-09-02', question: 'Lịch khám tim?', answer: 'Thứ 2...', rating: 5, feedback: 'Tốt'},
+                {id: 'sess3', timestamp: '2025-09-03', question: 'Thuốc kháng sinh?', answer: 'Không tự ý...', rating: 1, feedback: 'Không chi tiết'},
+                ...Array.from({length: 17}, (_, i) => ({
+                    id: `sess${i+4}`,
+                    timestamp: `2025-09-${String((i%7)+1).padStart(2, '0')}`,
+                    question: `Câu hỏi ${i+4}`,
+                    answer: `Trả lời ${i+4}`,
+                    rating: Math.floor(Math.random()*5)+1,
+                    feedback: `Phản hồi ${i+4}`
+                }))
+            ]
+        };
+
+        let table;
+        let charts = {};
+
+        // Khởi tạo charts
+        function initCharts() {
+            console.log('Khởi tạo charts...'); // Debug
+            try {
+                // Insight 1: Donut
+                charts.chart1 = new Chart(document.getElementById('chart1'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Thành công', 'Thất bại'],
+                        datasets: [{ data: [data.totalQueries.success, data.totalQueries.failure], backgroundColor: ['#28a745', '#dc3545'] }]
+                    },
+                    options: { plugins: { tooltip: { enabled: true } } }
+                });
+
+                // Insight 2: Gauge (Doughnut với text)
+                charts.chart2 = new Chart(document.getElementById('chart2'), {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{ data: [data.avgRating, 5 - data.avgRating], backgroundColor: ['#28a745', '#e9ecef'], borderWidth: 0 }]
+                    },
+                    options: {
+                        cutout: '70%',
+                        plugins: {
+                            tooltip: { enabled: false },
+                            title: { display: true, text: `${data.avgRating}/5`, font: { size: 24 }, position: 'center' }
+                        }
+                    }
+                });
+                // Line nhỏ cho xu hướng
+                charts.trendLine = new Chart(document.getElementById('trendLine'), {
+                    type: 'line',
+                    data: {
+                        datasets: [{ data: data.trendData, borderColor: '#007bff', fill: true, tension: 0.4 }]
+                    },
+                    options: { scales: { x: { type: 'time', time: { unit: 'day' } }, y: { beginAtZero: true } } }
+                });
+
+                // Insight 3: Horizontal Bar
+                charts.chart3 = new Chart(document.getElementById('chart3'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['1 sao', '2 sao', '3 sao', '4 sao', '5 sao'],
+                        datasets: [{ data: Object.values(data.ratingDistribution), backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#28a745', '#198754'] }]
+                    },
+                    options: { indexAxis: 'y', plugins: { tooltip: { enabled: true } }, onClick: (e) => filterTableByRating(e) }
+                });
+
+                // Insight 4: Line
+                charts.chart4 = new Chart(document.getElementById('chart4'), {
+                    type: 'line',
+                    data: {
+                        datasets: [{ data: data.trendData, borderColor: '#007bff', fill: true, tension: 0.4 }]
+                    },
+                    options: { scales: { x: { type: 'time', time: { unit: 'day' } }, y: { beginAtZero: true } } }
+                });
+
+                // Insight 5: Bar (thay Treemap)
+                charts.chart5 = new Chart(document.getElementById('chart5'), {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(data.topics),
+                        datasets: [{ data: Object.values(data.topics), backgroundColor: '#17a2b8' }]
+                    },
+                    options: { indexAxis: 'y', plugins: { tooltip: { enabled: true } } }
+                });
+
+                // Insight 6: Pie
+                charts.chart6 = new Chart(document.getElementById('chart6'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Thành công', 'Thất bại'],
+                        datasets: [{ data: [data.ragAccuracy.success, data.ragAccuracy.failure], backgroundColor: ['#28a745', '#dc3545'] }]
+                    },
+                    options: { animation: { animateRotate: true } }
+                });
+
+                // Insight 7: Histogram (Bar)
+                const responseBins = [0, 0, 0, 0]; // <1s, 1-2s, 2-3s, >3s
+                data.responseTime.forEach(t => {
+                    if (t < 1) responseBins[0]++;
+                    else if (t <= 2) responseBins[1]++;
+                    else if (t <= 3) responseBins[2]++;
+                    else responseBins[3]++;
+                });
+                charts.chart7 = new Chart(document.getElementById('chart7'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['<1s', '1-2s', '2-3s', '>3s'],
+                        datasets: [{ data: responseBins, backgroundColor: '#6f42c1' }]
+                    },
+                    options: { scales: { y: { beginAtZero: true } } }
+                });
+
+                // Insight 8: Stacked Bar
+                charts.chart8 = new Chart(document.getElementById('chart8'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Tháng 9/2025'],
+                        datasets: [
+                            { label: 'Mới', data: [data.users.new], backgroundColor: '#007bff' },
+                            { label: 'Quay lại', data: [data.users.returning], backgroundColor: '#28a745' }
+                        ]
+                    },
+                    options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+                });
+
+                // Insight 9: Bubble
+                charts.chart9 = new Chart(document.getElementById('chart9'), {
+                    type: 'bubble',
+                    data: {
+                        datasets: [{
+                            label: 'Phản hồi tiêu cực',
+                            data: data.negativeFeedback,
+                            backgroundColor: 'rgba(220, 53, 69, 0.5)',
+                            borderColor: '#dc3545'
+                        }]
+                    },
+                    options: {
+                        plugins: { tooltip: { callbacks: { label: (ctx) => ctx.raw.text } } },
+                        scales: { x: { display: false }, y: { display: false } }
+                    }
+                });
+
+                // Insight 10: Radar
+                charts.chart10 = new Chart(document.getElementById('chart10'), {
+                    type: 'radar',
+                    data: {
+                        labels: Object.keys(data.specialties),
+                        datasets: [{
+                            label: 'Rating',
+                            data: Object.values(data.specialties),
+                            backgroundColor: 'rgba(40, 167, 69, 0.2)',
+                            borderColor: '#28a745'
+                        }]
+                    },
+                    options: { scales: { r: { beginAtZero: true, max: 5 } } }
+                });
+                console.log('Tất cả charts khởi tạo thành công!');
+            } catch (e) {
+                console.error('Lỗi khởi tạo charts:', e);
+            }
+        }
+
+        // Tính năng 2 & 3: Khởi tạo DataTable
+        function initTable() {
+            console.log('Khởi tạo DataTable...');
+            table = $('#evaluationTable').DataTable({
+                data: data.evaluations,
+                columns: [
+                    { data: 'id' },
+                    { data: 'timestamp' },
+                    { data: 'question' },
+                    { data: 'answer' },
+                    { data: 'rating' },
+                    { data: 'feedback' }
+                ],
+                dom: 'Bfrtip',
+                buttons: ['csv', 'excel', 'pdf', 'print'],
+                pageLength: 10,
+                language: { url: '//cdn.datatables.net/plug-ins/2.1.8/i18n/vi.json' }
+            });
+            $('#exportBtn').on('click', () => table.buttons().trigger());
+            console.log('DataTable khởi tạo thành công!');
+        }
+
+        // Tính năng 1: Lọc thời gian
+        $('#filterDate').on('click', () => {
+            const start = new Date($('#startDate').val());
+            const end = new Date($('#endDate').val());
+            const filtered = data.evaluations.filter(e => {
+                const date = new Date(e.timestamp);
+                return date >= start && date <= end;
+            });
+            table.clear().rows.add(filtered).draw();
+            // Cập nhật chart4 (ví dụ)
+            const filteredTrend = data.trendData.filter(d => new Date(d.x) >= start && new Date(d.x) <= end);
+            charts.chart4.data.datasets[0].data = filteredTrend;
+            charts.chart4.update();
+            Swal.fire('Lọc thành công!', `Hiển thị ${filtered.length} records.`, 'success');
+        });
+
+        // Tính năng 7: Global search
+        $('#globalSearch').on('keyup', () => {
+            table.search($('#globalSearch').val()).draw();
+        });
+
+        // Tính năng 4: Drill-down từ chart
+        function filterTableByRating(event) {
+            const points = charts.chart3.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
+            if (points.length) {
+                const index = points[0].index;
+                const rating = index + 1;
+                table.columns(4).search(rating.toString()).draw();
+            }
+        }
+
+        // Tính năng 5: Cảnh báo
+        $('#checkAlert').on('click', () => {
+            if (data.avgRating < 3) {
+                Swal.fire({ icon: 'warning', title: 'Cảnh báo!', text: 'Rating trung bình thấp, cần cải thiện!' });
+            } else {
+                Swal.fire('Tốt!', 'Hiệu suất ổn định.', 'success');
+            }
+        });
+
+        // Tính năng 6: Tùy chỉnh view
+        function initCustomize() {
+            const checkboxes = [];
+            for (let i = 1; i <= 10; i++) {
+                const id = `insight${i}`;
+                const checked = localStorage.getItem(id) !== 'false';
+                document.getElementById(id).classList.toggle('hidden', !checked);
+                checkboxes.push(`<input type="checkbox" id="chk${i}" ${checked ? 'checked' : ''} onchange="toggleInsight(${i})"> Insight ${i}`);
+            }
+            document.getElementById('customizeCheckboxes').innerHTML = checkboxes.join(' ');
+        }
+        function toggleInsight(i) {
+            const id = `insight${i}`;
+            const el = document.getElementById(id);
+            const checked = document.getElementById(`chk${i}`).checked;
+            el.classList.toggle('hidden', !checked);
+            localStorage.setItem(id, checked);
+        }
+
+        // Tính năng 7: AI summary
+        $('#aiSummary').on('click', () => {
+            const summary = `Tóm tắt: Tổng lượt hỏi ${data.totalQueries.success + data.totalQueries.failure}, avg rating ${data.avgRating}, chủ đề hot: ${Object.keys(data.topics)[0]}. Phản hồi tiêu cực: ${data.negativeFeedback[0].text}.`;
+            Swal.fire('Tóm tắt AI', summary, 'info');
+        });
+
+        // Khởi tạo
+        $(document).ready(() => {
+            console.log('Document ready, khởi tạo dashboard...');
+            initCharts();
+            initTable();
+            initCustomize();
+        });
+    </script>
+</body>
+</html>

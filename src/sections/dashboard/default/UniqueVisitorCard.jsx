@@ -10,6 +10,7 @@ import Box from '@mui/material/Box';
 // project imports
 import MainCard from 'components/MainCard';
 import IncomeAreaChart from './IncomeAreaChart';
+import { chatbotData } from 'data/chatbotData';
 
 // ==============================|| DEFAULT - UNIQUE VISITOR ||============================== //
 
@@ -20,7 +21,7 @@ export default function UniqueVisitorCard() {
     <>
       <Grid container alignItems="center" justifyContent="space-between">
         <Grid>
-          <Typography variant="h5">Unique Visitor</Typography>
+          <Typography variant="h5">Số lượt hỏi theo thời gian </Typography>
         </Grid>
         <Grid>
           <Stack direction="row" sx={{ alignItems: 'center' }}>
@@ -45,7 +46,7 @@ export default function UniqueVisitorCard() {
       </Grid>
       <MainCard content={false} sx={{ mt: 1.5 }}>
         <Box sx={{ pt: 1, pr: 2 }}>
-          <IncomeAreaChart view={view} />
+          <IncomeAreaChart view={view} data={chatbotData.queriesOverTime} />
         </Box>
       </MainCard>
     </>

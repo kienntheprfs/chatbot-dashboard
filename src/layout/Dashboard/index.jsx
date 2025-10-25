@@ -29,8 +29,8 @@ export default function DashboardLayout() {
 
   return (
     <Box sx={{ display: 'flex', width: '100%' }}>
-      <Header />
-      <Drawer />
+      {/* <Header />
+      <Drawer /> */}
 
       <Box component="main" sx={{ width: 'calc(100% - 260px)', flexGrow: 1, p: { xs: 2, sm: 3 } }}>
         <Toolbar sx={{ mt: 'inherit' }} />
@@ -45,7 +45,7 @@ export default function DashboardLayout() {
         >
           <Breadcrumbs />
           <Outlet />
-          <Footer />
+          {/* <Footer /> */}
         </Box>
       </Box>
     </Box>

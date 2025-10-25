@@ -1,35 +1,44 @@
 // material-ui
 import { useTheme } from '@mui/material/styles';
 
-import { chartsGridClasses, LineChart } from '@mui/x-charts';
+import { PieChart } from '@mui/x-charts/PieChart';
+import { chatbotData } from '../../../data/chatbotData';
 
-const data = [58, 115, 28, 83, 63, 75, 35];
-const labels = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-// ==============================|| REPORT AREA CHART ||============================== //
+// ==============================|| POPULAR TOPICS DONUT CHART ||============================== //
 
 export default function ReportAreaChart() {
   const theme = useTheme();
-  const axisFonstyle = { fill: theme.palette.text.secondary };
+
+  const topics = chatbotData.popularTopics || {};
+  const sortedEntries = Object.entries(topics).sort((a, b) => b[1] - a[1]);
+  const MAX_SLICES = 6;
+  const topEntries = sortedEntries.slice(0, MAX_SLICES);
+  const otherSum = sortedEntries.slice(MAX_SLICES).reduce((sum, [, v]) => sum + v, 0);
+  const finalEntries = otherSum > 0 ? [...topEntries, ['Khác', otherSum]] : topEntries;
+  const pieData = finalEntries.map(([label, value], idx) => ({ id: idx, value, label }));
 
   return (
-    <LineChart
-      hideLegend
-      grid={{ horizontal: true }}
-      xAxis={[{ data: labels, scaleType: 'point', disableLine: true, disableTicks: true, tickLabelStyle: axisFonstyle }]}
-      yAxis={[{ position: 'none', tickMaxStep: 10 }]}
+    <PieChart
       series={[
         {
-          data,
-          showMark: false,
-          id: 'ReportAreaChart',
-          color: theme.palette.warning.main,
-          label: 'Series 1'
+          data: pieData,
+          innerRadius: 40,
+          paddingAngle: 2,
+          cornerRadius: 2,
+          valueFormatter: (item) => `${item.value}`
         }
       ]}
+      slotProps={{ legend: { hidden: true } }}
+      colors={[
+        theme.palette.info.main,
+        theme.palette.success.main,
+        theme.palette.warning.main,
+        theme.palette.error.main,
+        theme.palette.primary.main,
+        theme.palette.secondary.main,
+        theme.palette.grey[500]
+      ]}
       height={340}
-      margin={{ top: 30, bottom: 25, left: 20, right: 20 }}
-      sx={{ '& .MuiLineElement-root': { strokeWidth: 1 }, [`& .${chartsGridClasses.line}`]: { strokeDasharray: '5 3' } }}
     />
   );
 }
